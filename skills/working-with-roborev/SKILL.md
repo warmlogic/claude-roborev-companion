@@ -62,7 +62,7 @@ Setting up roborev on a machine or a repo isn't this skill's job: see `${CLAUDE_
 If roborev's agent hooks are set up (`roborev agent setup`), a Stop reminder names open FAIL job ids and an exact `roborev agent hook fix-done <session>` command. Run `/roborev-fix <ids>` (roborev's own skill), then that exact command, and only once each job is fixed or commented and closed.
 
 - **The hook counts open FAILs by repo and branch**, not by session or worktree, so a reminder can name jobs from another agent's commits on the same branch. Send those to the agent that made the commits, which has the context and the worktree. A session that coordinates other agents can start with `ROBOREV_AGENT_HOOK_FAILED_REVIEW_THRESHOLD=0` and read verdicts with `roborev job list --all-branches --open`; `roborev agent hook snooze on -d 2h` mutes one worktree and branch for a while.
-- **Hook state prunes itself.** roborev drops idle sessions from its hook state on its own; `roborev agent hook reset <session>` clears one sooner, and `--all` also clears every session's fix ownership, so run it only when no agent is mid-fix. Launch throwaway `claude -p` runs with `--settings '{"disableAllHooks": true}'` so they never record state.
+- **Hook state prunes itself.** roborev drops idle sessions from its hook state on its own. `roborev agent hook reset <session>` clears one sooner, along with its pending reminders and fix ownership, so reset only a session that has ended; `--all` clears every session's, so run it only when no agent is mid-fix. Launch throwaway `claude -p` runs with `--settings '{"disableAllHooks": true}'` so they never record state.
 
 ## Repo configuration
 
