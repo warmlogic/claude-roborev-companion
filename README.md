@@ -7,8 +7,8 @@ Setup, below, is done once per machine and once per repo. Day to day, Claude loa
 ## Setup
 
 1. **Install roborev and `jq`** (the script needs it): `brew install kenn-io/tap/roborev jq`, or roborev's `curl -fsSL https://roborev.io/install.sh | bash`. Check with `roborev version`.
-2. **Configure roborev**: edit `~/.roborev/config.toml` using the [block below](#global-config); the daemon reloads it on its own. `roborev config set --global` handles scalar keys but not `[[hooks]]`, so editing the file is the simple path.
-3. **Install roborev's hooks and skills for Claude Code**: `roborev agent-hook install` writes its hooks into Claude Code's settings and installs roborev's bundled skills (`roborev-fix`, …); check with `roborev agent-hook status`. This plugin has no hooks of its own and doesn't duplicate those.
+2. **Configure roborev**: edit `~/.roborev/config.toml` using the [block below](#global-config); the daemon reloads it on its own. `roborev config set --global` handles scalar keys but not `[[hooks]]`, so editing the file is the simple path. Check the result with `roborev config validate`, and `roborev config list --show-origin` shows which file (global, repo, or default) supplies each value.
+3. **Install roborev's hooks and skills for Claude Code**: `roborev agent setup` writes its hooks into Claude Code's settings and installs roborev's bundled skills (`roborev-fix`, …); check with `roborev agent setup --check`. This plugin has no hooks of its own and doesn't duplicate those.
 4. **Install this plugin** in Claude Code:
 
    ```text
@@ -16,7 +16,7 @@ Setup, below, is done once per machine and once per repo. Day to day, Claude loa
    /plugin install roborev-companion@ai-plugin-marketplace
    ```
 
-5. **Set up each repo**: `roborev init` installs the post-commit, post-rewrite, and pre-push hooks and starts the daemon (check with `roborev status`). Then add a `.roborev.toml` and a root `REVIEW.md` ([below](#configuration-best-practices)).
+5. **Set up each repo**: `roborev init` installs the post-commit, post-rewrite, and pre-push hooks and starts the daemon (check with `roborev doctor`). Then add a `.roborev.toml` and a root `REVIEW.md` ([below](#configuration-best-practices)).
 6. **Tell Claude when to use it**: roborev's git hooks run silently, so add this line to your own `~/.claude/CLAUDE.md` (not a repo's shared `CLAUDE.md`, since teammates may not have roborev or this plugin):
 
    ```text
@@ -69,13 +69,12 @@ command = "<script> {agent} {job_id} {repo_name}"   # a script you write: exits 
   # .roborev.toml
   post_commit_batch_size = 20                              # one review per push, not per commit
   excluded_commit_patterns = ['[trivial]', '[no-roborev]'] # skip markers: a push is skipped only when every commit carries one
-  excluded_branches = ["main"]                             # branches that only receive reviewed PR merges, by exact name
   exclude_patterns = []                                    # generated and lock files that have their own drift tests, e.g. "uv.lock"
   ```
 
   - With batching, the post-commit hook only records commits, and the pre-push hook enqueues one range job, `<last reviewed>..<pushed head>`, before the push proceeds; a branch also flushes on its own every 20 commits. A rebase or a merge from the default branch widens the next range (the skill covers handling that).
-  - A push also flushes other local branches that have unreviewed commits. For a branch that only receives merged PRs, that re-reviews what its PRs already had reviewed, and a failure has no PR or session to own the fix. List in `excluded_branches` every such branch, by exact name: the default branch and any long-lived integration branch PRs target (`development`). For a family such as `release/*`, use `excluded_branch_patterns` (whole-name globs; automatic post-commit reviews only). Don't exclude a branch you commit or push work to directly, including a stack's parent branch. The hook log still says `enqueued ... branch=<excluded>`, but the daemon creates no job. The trade-off: a commit pushed straight to an excluded branch gets no automatic review.
-  - A failed flush never blocks the push; the reason is logged in `~/.roborev/post-commit.log`.
+  - A push also flushes other local branches that have unreviewed commits, so a branch that only receives merged PRs can get a duplicate review of what its PRs already had reviewed. The default is to leave that alone. `excluded_branches = ["<branch>"]` (exact names) stops it, but a commit pushed straight to an excluded branch then gets no automatic review, and the hook log still says `enqueued ... branch=<excluded>` while the daemon creates no job. Add it only for a branch you are sure never receives direct commits, and never to a branch you push work to, including a stack's parent branch.
+  - A failed flush never blocks the push; `roborev doctor` reports a commit that wasn't queued, and the reason is logged in `~/.roborev/post-commit.log`.
   - Commit the file so every branch and worktree gets it; it's inert for anyone without roborev.
 
 - **Only if the repo sets `core.hooksPath`** (`git config --get core.hooksPath`; empty means skip this): roborev installs its hooks into that directory, which may be tracked.

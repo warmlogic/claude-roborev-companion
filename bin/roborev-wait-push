@@ -4,11 +4,11 @@
 #
 # Why: with post_commit_batch_size >= 2, the pre-push hook enqueues one range job
 # (git_ref "<checkpoint>..<head>"). `roborev job wait <sha>` matches git_ref exactly
-# (cmd/roborev/daemon_client.go findJobForCommit, v0.71.0), so it reports
+# (cmd/roborev/daemon_client.go findJobForCommit, v0.77.0), so it reports
 # "No job found" for a range head. This finds the newest review or range job
 # whose git_ref is <sha> or ends in "..<sha>", waits on that job id, then reads
 # the job's final state: a closed FAIL no longer blocks (whoever closed it:
-# `roborev close`, or `roborev compact`, which closes its sources with no
+# `roborev job close`, or `roborev job compact`, which closes its sources with no
 # comment), and a job that errored is not a review verdict.
 #
 # Exit: 0 PASS, or a closed FAIL; 1 FAIL open;
@@ -71,7 +71,7 @@ command -v jq >/dev/null || die "jq not on PATH"
 sha=$(git rev-parse --verify --quiet "${ref}^{commit}") || die "not a commit in this repo: $ref"
 # roborev job list resolves the repo from the working directory: right from a linked
 # worktree's root or subdirectory, but empty from a main checkout's subdirectory
-# (roborev v0.71.0), so list from the worktree root.
+# (roborev v0.77.0), so list from the worktree root.
 cd "$(git rev-parse --show-toplevel)" || die "could not find the worktree root"
 
 # Sets $jobs in this shell (not a subshell), so a failure reports once and exits.
@@ -136,9 +136,9 @@ fi
 case "$status:$verdict:$closed" in
   done:P:*)    finish PASS 0 ;;
   done:F:true)
-    # roborev compact closes the jobs it consolidates without a comment, so a
+    # roborev job compact closes the jobs it consolidates without a comment, so a
     # missing comment can't block; it only earns a nudge.
-    echo "roborev-wait-push: job $job_id FAIL is closed; not blocking. If you closed it, prefer comment-then-close so later reviews learn (roborev comment --job $job_id -m ...)" >&2
+    echo "roborev-wait-push: job $job_id FAIL is closed; not blocking. If you closed it, prefer comment-then-close so later reviews learn (roborev job comment --job $job_id -m ...)" >&2
     finish "PASS, FAIL closed" 0 ;;
   done:F:*)
     echo "roborev-wait-push: job $job_id FAIL is open: fix, or comment then close" >&2

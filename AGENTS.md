@@ -2,7 +2,7 @@
 
 This is the canonical contributor guide, at the repo root. `.claude/CLAUDE.md` is a symlink to this file, so Claude Code loads the same content as project memory.
 
-A Claude Code plugin with no hooks: a script on the Bash tool's `PATH` and one skill, both for working in repos that [roborev](https://github.com/kenn-io/roborev) reviews. roborev's own installer (`roborev agent-hook install`) owns the harness hooks and its bundled skills (`roborev-fix`, …); this plugin never duplicates them.
+A Claude Code plugin with no hooks: a script on the Bash tool's `PATH` and one skill, both for working in repos that [roborev](https://github.com/kenn-io/roborev) reviews. roborev's own installer (`roborev agent setup`) owns the harness hooks and its bundled skills (`roborev-fix`, …); this plugin never duplicates them.
 
 ## Checks
 
@@ -32,7 +32,7 @@ skills/working-with-roborev/SKILL.md
 ## Non-obvious design decisions
 
 - **The script's exit codes are a contract**, documented in its header and in the skill's exit-code table, which Claude acts on. Change them only together, and keep the one final `roborev-wait-push: <result> (exit N)` line on every path, which an `EXIT` trap prints.
-- **One listing per decision.** The script reads the job's final state and the branch's other open FAIL and unfinished jobs from the same `roborev list --all-branches --json` call, so the daemon is asked once after the wait.
+- **One listing per decision.** The script reads the job's final state and the branch's other open FAIL and unfinished jobs from the same `roborev job list --all-branches --json` call, so the daemon is asked once after the wait.
 - **roborev source citations** in the script and skill name a file and function at the roborev version they were checked against (`roborev version`); recheck them after an upgrade.
 
 ## Unversioned
