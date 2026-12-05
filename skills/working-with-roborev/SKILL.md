@@ -62,7 +62,7 @@ Setting up roborev on a machine or a repo isn't this skill's job: see `${CLAUDE_
 If roborev's agent hooks are set up (`roborev agent setup`), a Stop reminder names open FAIL job ids and an exact `roborev agent hook fix-done <session>` command. Run `/roborev-fix <ids>` (roborev's own skill), then that exact command, and only once each job is fixed or commented and closed.
 
 - **The hook counts open FAILs by repo and branch**, not by session or worktree, so a reminder can name jobs from another agent's commits on the same branch. Send those to the agent that made the commits, which has the context and the worktree. A session that coordinates other agents can start with `ROBOREV_AGENT_HOOK_FAILED_REVIEW_THRESHOLD=0` and read verdicts with `roborev job list --all-branches --open`; `roborev agent hook snooze on -d 2h` mutes one worktree and branch for a while.
-- **Hook state is never pruned.** Every session that runs a tool in a git repo gets an entry in `~/.roborev/agent-hook/state.json`, scripted runs in temp repos included. Clear those by id, which touches nothing live:
+- **Hook state is never pruned.** Every session that runs a tool in a git repo gets an entry in `~/.roborev/agent-hook/state.json`, scripted runs in temp repos included. Clear the ones last seen in a temp directory by id; run it only when no session there is live, since a reset drops that session's pending reminders:
 
   ```bash
   roborev agent hook status | jq -r '.sessions | to_entries[] | select(.value.last_cwd | test("^/(private/)?tmp/|^/var/folders/")) | .key' | xargs -n1 roborev agent hook reset
